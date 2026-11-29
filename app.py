@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -17,6 +18,8 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import rag_core
+
+APP_PASSWORD = os.getenv("APP_PASSWORD", "").strip()
 
 st.set_page_config(page_title="跟职场老姐姐聊聊吧", page_icon="☕", layout="centered")
 
@@ -35,6 +38,26 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
+
+# ---------------------------------------------------------------- 访问口令
+if APP_PASSWORD and not st.session_state.get("auth_ok"):
+    st.markdown(
+        """
+        <div class="hero">
+          <h1>跟职场老姐姐聊聊吧</h1>
+          <p>内测中 · 请输入访问口令</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    pwd = st.text_input("访问口令", type="password", label_visibility="collapsed", placeholder="访问口令")
+    if pwd:
+        if pwd.strip() == APP_PASSWORD:
+            st.session_state.auth_ok = True
+            st.rerun()
+        else:
+            st.error("口令不对，再试一次")
+    st.stop()
 
 # ---------------------------------------------------------------- 缓存
 @st.cache_resource(show_spinner=False)
