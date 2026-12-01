@@ -69,7 +69,6 @@ def _collection():
 with st.sidebar:
     st.markdown("### ☕ 设置")
     top_k = st.slider("每次参考几段经验", 1, 5, 3)
-    show_src = st.checkbox("显示参考原文", value=False)
     st.divider()
     st.caption("模型：DeepSeek · 向量：BAAI/bge-m3 · 本地库：191 条")
     if st.button("🧹 清空对话", use_container_width=True):
@@ -108,12 +107,6 @@ if not st.session_state.messages:
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"], avatar="☕" if msg["role"] == "assistant" else "🙋"):
         st.markdown(msg["content"])
-        if msg["role"] == "assistant" and msg.get("hits"):
-            with st.expander(f"📚 这次参考了 {len(msg['hits'])} 段经验"):
-                for h in msg["hits"]:
-                    st.markdown(f"**《{h['title']}》** · 相似度 {h['score']}")
-                    if show_src:
-                        st.caption(h["content"][:300] + ("…" if len(h["content"]) > 300 else ""))
 
 # ---------------------------------------------------------------- 输入
 question = st.chat_input("说说你现在卡在哪儿…")
@@ -135,13 +128,6 @@ if question:
             answer = st.write_stream(rag_core.stream_answer(msgs))
         except Exception as e:                     # noqa: BLE001
             st.error(f"出错了：{e}")
-            answer, hits = "", []
+            answer = ""
 
-        if hits:
-            with st.expander(f"📚 这次参考了 {len(hits)} 段经验"):
-                for h in hits:
-                    st.markdown(f"**《{h['title']}》** · 相似度 {h['score']}")
-                    if show_src:
-                        st.caption(h["content"][:300] + ("…" if len(h["content"]) > 300 else ""))
-
-    st.session_state.messages.append({"role": "assistant", "content": answer, "hits": hits})
+    st.session_state.messages.append({"role": "assistant", "content": answer})

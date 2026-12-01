@@ -20,7 +20,8 @@ career-rag/
 ## 启动
 
 ```bat
-start.bat
+start.bat          :: 网页 + Cloudflare 隧道（推荐，无提示页）
+start-serveo.bat   :: 网页 + Serveo 隧道（备用，访问者需点一次提示页）
 ```
 
 或手动：
@@ -62,5 +63,6 @@ python 02_build_db.py --reset
 
 - 公网隧道是 Cloudflare Quick Tunnel：**免费、无需账号，但重启后地址会变**，且没有 SLA，适合内测。
 - 长期对外使用建议换成固定域名（Cloudflare Named Tunnel）或部署到 Streamlit Cloud / 云服务器。
-- 每条回答的参考标题来自视频原稿，不含期数编号（期数为整理编号，与实际更新顺序不一致）。
+- 检索到的片段只作为背景知识喂给模型，不在网页上展示（相似度、来源列表均已移除）。
+- 每条回答由模型自然引出参考内容，不含期数编号（期数为整理编号，与实际更新顺序不一致）。
 - 成本：每次提问 ≈ 1 次 bge-m3 向量化（几乎免费）+ 1 次 DeepSeek 调用（约 ¥0.001–0.003）。
