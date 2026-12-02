@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-第三阶段：带 RAG 的聊天网页（Streamlit）
+第三阶段：带 RAG 的聊天网页（Streamlit · 吉卜力风格界面）
 
 启动：
     streamlit run app.py
@@ -18,45 +18,58 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import rag_core
+import ui_theme
 
 APP_PASSWORD = os.getenv("APP_PASSWORD", "").strip()
+AVATAR_SISTER = str(Path(__file__).resolve().parent / "assets" / "avatar-sister.png")
+AVATAR_YOU = str(Path(__file__).resolve().parent / "assets" / "avatar-you.png")
 
-st.set_page_config(page_title="跟职场老姐姐聊聊吧", page_icon="☕", layout="centered")
-
-# ---------------------------------------------------------------- 样式
-st.markdown(
-    """
-    <style>
-      .block-container { max-width: 780px; padding-top: 2.2rem; }
-      .hero { text-align: center; margin-bottom: 1.2rem; }
-      .hero h1 { font-size: 1.9rem; margin-bottom: .3rem; letter-spacing: .5px; }
-      .hero p  { color: #7a7a7a; font-size: .92rem; margin: 0; }
-      .stChatMessage { border-radius: 14px; }
-      [data-testid="stSidebar"] { background: #faf9f7; }
-      .src { font-size: .82rem; color: #666; }
-    </style>
-    """,
-    unsafe_allow_html=True,
+st.set_page_config(
+    page_title="风之邮便局 · 跟职场老姐姐聊聊吧",
+    page_icon="🕊️",
+    layout="centered",
 )
+
+ui_theme.inject_css()
 
 # ---------------------------------------------------------------- 访问口令
 if APP_PASSWORD and not st.session_state.get("auth_ok"):
     st.markdown(
         """
-        <div class="hero">
-          <h1>跟职场老姐姐聊聊吧</h1>
-          <p>内测中 · 请输入访问口令</p>
+        <div class="gate-wrap">
+          <div class="gate-mark" aria-hidden="true">✉</div>
+          <h1>风之邮便局</h1>
+          <p>内测中。请输入邀请人给你的口令，推门进来坐坐。</p>
         </div>
         """,
         unsafe_allow_html=True,
     )
-    pwd = st.text_input("访问口令", type="password", label_visibility="collapsed", placeholder="访问口令")
-    if pwd:
-        if pwd.strip() == APP_PASSWORD:
-            st.session_state.auth_ok = True
-            st.rerun()
-        else:
-            st.error("口令不对，再试一次")
+    with st.container(key="gate"):
+        with st.form("gate_form"):
+            pwd = st.text_input(
+                "访问口令",
+                type="password",
+                label_visibility="collapsed",
+                placeholder="访问口令",
+            )
+            submitted = st.form_submit_button("推门进去", use_container_width=True)
+
+        if submitted:
+            if pwd.strip() == APP_PASSWORD:
+                st.session_state.auth_ok = True
+                st.session_state.gate_error = ""
+                st.rerun()
+            else:
+                st.session_state.gate_error = "口令不对，再试一次。"
+
+        if st.session_state.get("gate_error"):
+            st.error(st.session_state.gate_error)
+
+    st.markdown(
+        '<p class="gate-foot">口令只用于内测访问，不会被保存。<br>'
+        "页面里的回答由 AI 生成，不是真人回复。</p>",
+        unsafe_allow_html=True,
+    )
     st.stop()
 
 # ---------------------------------------------------------------- 缓存
@@ -65,69 +78,108 @@ def _collection():
     return rag_core.get_collection()
 
 
-# ---------------------------------------------------------------- 侧边栏
-with st.sidebar:
-    st.markdown("### ☕ 设置")
-    top_k = st.slider("每次参考几段经验", 1, 5, 3)
-    st.divider()
-    st.caption("模型：DeepSeek · 向量：BAAI/bge-m3 · 本地库：191 条")
-    if st.button("🧹 清空对话", use_container_width=True):
-        st.session_state.messages = []
-        st.rerun()
-    st.divider()
-    st.caption("这里的话都来自真实踩坑经验，不保证对，但保证不是鸡汤。")
-
-# ---------------------------------------------------------------- 主体
-st.markdown(
-    """
-    <div class="hero">
-      <h1>跟职场老姐姐聊聊吧</h1>
-      <p>不灌鸡汤，只讲我踩过的坑 · 聊聊你现在的卡点</p>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-
+# ---------------------------------------------------------------- 状态
 if "messages" not in st.session_state:
     st.session_state.messages = []
+if "top_k" not in st.session_state:
+    st.session_state.top_k = 3
 
-# 开场引导
-if not st.session_state.messages:
-    with st.chat_message("assistant", avatar="☕"):
-        st.markdown(
-            "来了啊。\n\n"
-            "别客气，直接说事儿——**是领导让你难受了，还是同事、还是你自己心里那关过不去？**\n\n"
-            "比如可以这样问我：\n"
-            "- 领导总否定我，是我真不行还是他在打压？\n"
-            "- 想跟大领导搭上话，又怕被说谄媚，怎么办？\n"
-            "- 干了三年没起色，该不该跳槽？"
-        )
-
-# 历史消息
-for msg in st.session_state.messages:
-    with st.chat_message(msg["role"], avatar="☕" if msg["role"] == "assistant" else "🙋"):
-        st.markdown(msg["content"])
-
-# ---------------------------------------------------------------- 输入
-question = st.chat_input("说说你现在卡在哪儿…")
+# 点示例明信片或输入框提交后，把问题放进队列，重跑一次再统一处理
+question = st.session_state.pop("pending_q", None)
 
 if question:
     st.session_state.messages.append({"role": "user", "content": question})
-    with st.chat_message("user", avatar="🙋"):
-        st.markdown(question)
 
-    with st.chat_message("assistant", avatar="☕"):
+# ---------------------------------------------------------------- 页头 / 首屏
+ui_theme.render_head()
+ui_theme.render_hero()
+
+# ---------------------------------------------------------------- 示例明信片
+ui_theme.render_section_head(
+    "postcards",
+    "先挑一张明信片",
+    "不知道从哪说起？点一句最像你的，老姐姐顺着这句往下聊。",
+    stamp="示例",
+)
+
+CARDS = [
+    ("领导关系", "领导总否定我，是我真不行，还是他在打压？"),
+    ("同事边界", "同事总把活推给我，怎么拒绝又不撕破脸？"),
+    ("自我怀疑", "干了三年没起色，该不该跳槽？"),
+]
+
+cols = st.columns(3, gap="medium")
+for i, (tag, prompt) in enumerate(CARDS):
+    with cols[i]:
+        with st.container(key=f"pc{i}"):
+            st.markdown(f'<div class="pc-tag">{tag}</div>', unsafe_allow_html=True)
+            if st.button(prompt, key=f"prompt_{i}", use_container_width=True):
+                st.session_state.pending_q = prompt
+                st.rerun()
+
+# ---------------------------------------------------------------- 对话
+asked = sum(1 for m in st.session_state.messages if m["role"] == "user")
+ui_theme.render_section_head(
+    "letters",
+    "风里的回信",
+    "你写一句，老姐姐回一封。说得越具体，回得越有用。",
+    count=asked,
+)
+
+if not st.session_state.messages:
+    ui_theme.render_welcome()
+
+for msg in st.session_state.messages:
+    avatar = AVATAR_SISTER if msg["role"] == "assistant" else AVATAR_YOU
+    with st.chat_message(msg["role"], avatar=avatar):
+        st.markdown(f'<span data-role="{msg["role"]}"></span>', unsafe_allow_html=True)
+        st.markdown(msg["content"])
+
+if question:
+    with st.chat_message("assistant", avatar=AVATAR_SISTER):
+        st.markdown('<span data-role="assistant"></span>', unsafe_allow_html=True)
+        status = st.empty()
+        status.markdown('<div class="thinking">正在翻旧信…</div>', unsafe_allow_html=True)
+        answer = ""
         try:
-            with st.spinner("翻翻以前的稿子…"):
-                hits = rag_core.retrieve(question, k=top_k)
-                history = [
-                    {"role": m["role"], "content": m["content"]}
-                    for m in st.session_state.messages[:-1]
-                ]
-                msgs = rag_core.build_messages(question, hits, history)
+            hits = rag_core.retrieve(question, k=st.session_state.top_k)
+            history = [
+                {"role": m["role"], "content": m["content"]}
+                for m in st.session_state.messages[:-1]
+            ]
+            msgs = rag_core.build_messages(question, hits, history)
             answer = st.write_stream(rag_core.stream_answer(msgs))
-        except Exception as e:                     # noqa: BLE001
-            st.error(f"出错了：{e}")
-            answer = ""
+            status.empty()
+        except Exception as e:  # noqa: BLE001
+            status.empty()
+            st.error("风有点大，回信没寄出去。请稍后再试一次。")
+            print(f"[answer error] {e}", file=sys.stderr)
 
-    st.session_state.messages.append({"role": "assistant", "content": answer})
+    if answer:
+        st.session_state.messages.append({"role": "assistant", "content": answer})
+
+# ---------------------------------------------------------------- 写信（内联输入框）
+with st.container(key="composer"):
+    typed = st.chat_input("把卡在心里的话写下来…")
+    if typed:
+        st.session_state.pending_q = typed.strip()
+        st.rerun()
+
+# ---------------------------------------------------------------- 行囊 / 设置
+with st.container(key="bag"):
+    with st.expander("🎒 行囊 · 每次带几段经验", expanded=False):
+        top_k = st.slider(
+            "参考经验段数",
+            1,
+            5,
+            key="top_k",
+            help="段数越多，能参考的旧信越多，但回答也会慢一点。",
+        )
+        st.caption(f"这次带上 {top_k} 段旧信上路。段数越多，视角越广，也越慢。")
+        if st.button("🧹 清空对话", use_container_width=True):
+            st.session_state.messages = []
+            st.rerun()
+        st.caption("设置只影响下一次提问；对话只保存在当前浏览器会话。")
+
+# ---------------------------------------------------------------- 页脚
+ui_theme.render_footer()
