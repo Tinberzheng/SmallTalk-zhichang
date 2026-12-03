@@ -68,6 +68,7 @@ tools\cloudflared.exe tunnel --url http://localhost:8501
 ```bash
 python tools/ui_check.py      # 三尺寸截图 + 横向溢出检查
 python tools/ui_interact.py   # Tab / Enter / 触屏 / 空输入 / 重复操作 / reduced-motion
+python tools/public_check.py https://xxx.trycloudflare.com   # 公网链路验收
 ```
 
 ## 数据更新流程
@@ -110,9 +111,11 @@ python 02_build_db.py --reset
 
 - 公网隧道优先用 Cloudflare Quick Tunnel：**免费、无需账号、无提示页，但重启后地址会变**，且没有 SLA，适合内测。
 - Cloudflare 的 Quick Tunnel 偶尔会返回 `429: [10000] Tunnelstore request failed`（临时限流）。此时改用 `start-serveo.bat`：地址形如 `https://xxx.serveousercontent.com`，**访问者第一次打开需点一次「Continue to Site」**，之后才能进入口令页。
+- Serveo 免费匿名隧道的转发会在数分钟后过期（提示 `Port forwarding ... expired`），只适合临时演示；需要稳定地址时优先等 Cloudflare 恢复，或改用 Cloudflare Named Tunnel / 云服务器。
 - 长期对外使用建议换成固定域名（Cloudflare Named Tunnel）或部署到 Streamlit Cloud / 云服务器。
 - 检索到的片段只作为背景知识喂给模型，不在网页上展示（相似度、来源列表均已移除）。
 - 每条回答由模型自然引出参考内容，不含期数编号（期数为整理编号，与实际更新顺序不一致）。
 - 成本：每次提问 ≈ 1 次 bge-m3 向量化（几乎免费）+ 1 次 DeepSeek 调用（约 ¥0.001–0.003）。
-- 已验证：Chromium 1440 / 820 / 390 三档无横向滚动，Tab 焦点、Enter 提交、手机触屏、空输入、清空对话、reduced-motion 均正常；公网经 Serveo 实测可完成「提示页 → 口令 → 示例提问 → 回答」。
+- 已验证：Chromium 1440 / 820 / 390 三档无横向滚动，Tab 焦点、Enter 提交、手机触屏、空输入、清空对话、reduced-motion 均正常；公网经 Cloudflare Quick Tunnel 与 Serveo 均实测可完成「口令 → 示例提问 → 回答」。
+- 未验证：真实 iOS / Android 手机、微信内置浏览器、Safari / Firefox，以及真实网络下的 DeepSeek 超时与限流表现；免费隧道的长期稳定性未验证。
 - 未验证：真实 iOS / Android 手机、微信内置浏览器、Safari / Firefox，以及真实网络下的 DeepSeek 超时与限流表现；免费隧道的长期稳定性未验证。
