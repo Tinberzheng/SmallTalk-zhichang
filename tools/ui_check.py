@@ -17,12 +17,29 @@ URL = "http://localhost:8501"
 PASSWORD = "laojiejie2026"
 
 
+def wait_intro(page) -> None:
+    """等开场动画结束（遮罩隐藏），保证截图拿到的是主页面。"""
+    try:
+        page.wait_for_function(
+            """() => {
+              const v = document.querySelector('.intro-veil');
+              if (!v) return true;
+              const cs = getComputedStyle(v);
+              return cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0';
+            }""",
+            timeout=20_000,
+        )
+    except Exception:
+        pass
+
+
 def login(page) -> None:
     page.goto(URL, wait_until="domcontentloaded", timeout=60_000)
     page.wait_for_selector('input[type="password"]', timeout=60_000)
     page.fill('input[type="password"]', PASSWORD)
     page.press('input[type="password"]', "Enter")
     page.wait_for_selector('[data-testid="stChatInput"]', timeout=60_000)
+    wait_intro(page)
     page.wait_for_timeout(1200)
 
 
@@ -62,6 +79,7 @@ def overflow_report(page, name: str) -> dict:
         const wide = [...document.querySelectorAll('body *')]
           .filter(el => {
             if (el.closest('.hero')) return false;
+            if (el.closest('.intro-veil')) return false;
             const r = el.getBoundingClientRect();
             return r.width > 0 && (r.right > window.innerWidth + 2 || r.left < -2);
           })
@@ -123,6 +141,7 @@ def main() -> None:
         page.fill('input[type="password"]', PASSWORD)
         page.press('input[type="password"]', "Enter")
         page.wait_for_selector('[data-testid="stChatInput"]', timeout=60_000)
+        wait_intro(page)
         page.wait_for_timeout(1200)
         shot(page, "desktop-empty.png")
         results["desktop-empty"] = overflow_report(page, "desktop-empty")

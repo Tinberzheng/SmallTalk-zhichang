@@ -72,6 +72,12 @@ if APP_PASSWORD and not st.session_state.get("auth_ok"):
     )
     st.stop()
 
+# ---------------------------------------------------------------- 开场动画
+# 只在本次会话第一次进入主页面时播放；后续聊天、点卡片、调设置都不会重播。
+if not st.session_state.get("played_intro"):
+    st.session_state.played_intro = True
+    ui_theme.render_intro()
+
 # ---------------------------------------------------------------- 缓存
 @st.cache_resource(show_spinner=False)
 def _collection():

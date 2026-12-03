@@ -653,6 +653,173 @@ a.brand:hover small {
   color: var(--forest);
 }
 
+/* ---------------------------------------------------------------- 开场动画 */
+@keyframes intro-veil-out {
+  0% {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes intro-cloud-part {
+  0% {
+    transform: translate3d(0, 0, 0) scale(.92);
+    opacity: .96;
+  }
+
+  55% {
+    opacity: .78;
+  }
+
+  100% {
+    transform: translate3d(var(--dx, 0), var(--dy, 0), 0) scale(1.5);
+    opacity: 0;
+  }
+}
+
+@keyframes intro-plane-fly {
+  0% {
+    transform: translate3d(-24vw, 20vh, 0) rotate(6deg) scale(.62);
+    opacity: 0;
+  }
+
+  10% {
+    opacity: 1;
+  }
+
+  38% {
+    transform: translate3d(10vw, -6vh, 0) rotate(-5deg) scale(.92);
+  }
+
+  72% {
+    transform: translate3d(52vw, -34vh, 0) rotate(-11deg) scale(1.02);
+  }
+
+  100% {
+    transform: translate3d(98vw, -64vh, 0) rotate(-7deg) scale(.88);
+    opacity: 1;
+  }
+}
+
+@keyframes intro-note-in {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  18%,
+  74% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.intro-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 44%, #d9f0ee 0%, #b6e0ea 30%, #8ccadd 64%, #6fb6cf 100%);
+  animation: intro-veil-out .55s ease 3.05s forwards;
+}
+
+.intro-cloud {
+  position: absolute;
+  left: calc(50% + var(--x0, 0vw));
+  top: calc(50% + var(--y0, 0vh));
+  width: 78vmax;
+  height: 54vmax;
+  margin: -27vmax 0 0 -39vmax;
+  background:
+    radial-gradient(ellipse 46% 40% at 30% 60%, #ffffff 0%, rgba(255, 255, 255, .95) 44%, rgba(255, 255, 255, 0) 74%),
+    radial-gradient(ellipse 44% 42% at 50% 46%, #ffffff 0%, rgba(255, 255, 255, .95) 44%, rgba(255, 255, 255, 0) 74%),
+    radial-gradient(ellipse 40% 36% at 72% 62%, #ffffff 0%, rgba(255, 255, 255, .95) 44%, rgba(255, 255, 255, 0) 74%),
+    radial-gradient(ellipse 62% 32% at 50% 76%, #ffffff 0%, rgba(255, 255, 255, .92) 48%, rgba(255, 255, 255, 0) 78%);
+  filter: blur(14px);
+  opacity: .97;
+  animation: intro-cloud-part 3s cubic-bezier(.45, .05, .25, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.intro-cloud.c1 {
+  --x0: -26vw;
+  --y0: -10vh;
+  --dx: -66vw;
+  --dy: -24vh;
+  animation-delay: .04s;
+}
+
+.intro-cloud.c2 {
+  --x0: 26vw;
+  --y0: -8vh;
+  --dx: 68vw;
+  --dy: -14vh;
+  animation-delay: .1s;
+}
+
+.intro-cloud.c3 {
+  --x0: -22vw;
+  --y0: 14vh;
+  --dx: -50vw;
+  --dy: 38vh;
+  animation-delay: .18s;
+}
+
+.intro-cloud.c4 {
+  --x0: 24vw;
+  --y0: 13vh;
+  --dx: 56vw;
+  --dy: 36vh;
+  animation-delay: .08s;
+}
+
+.intro-cloud.c5 {
+  --x0: 0vw;
+  --y0: -18vh;
+  --dx: 2vw;
+  --dy: -52vh;
+  animation-delay: .14s;
+}
+
+.intro-plane {
+  position: absolute;
+  left: 2vw;
+  bottom: 6vh;
+  width: clamp(88px, 13vw, 156px);
+  height: auto;
+  z-index: 2;
+  filter: drop-shadow(0 14px 18px rgba(59, 53, 46, .18));
+  animation: intro-plane-fly 2.95s cubic-bezier(.4, .04, .32, 1) .12s both;
+  will-change: transform, opacity;
+}
+
+.intro-note {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12vh;
+  z-index: 3;
+  margin: 0;
+  color: var(--forest);
+  font-size: 14px;
+  letter-spacing: .18em;
+  text-align: center;
+  animation: intro-note-in 3.1s ease .1s both;
+}
+
 /* ---------------------------------------------------------------- 手机 */
 @media (max-width: 720px) {
   .block-container {
@@ -753,9 +920,19 @@ a.brand:hover small {
   .gate-wrap {
     margin-top: 5vh;
   }
+
+  .intro-note {
+    bottom: 22vh;
+    font-size: 13px;
+    letter-spacing: .14em;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .intro-veil {
+    display: none;
+  }
+
   .btn-coral,
   .st-key-pc0,
   .st-key-pc1,
@@ -958,6 +1135,30 @@ def render_footer() -> None:
             界面风格参考公开的吉卜力风格示例，本项目为 Streamlit 原生 HTML/CSS 实现，未接入 Anime UI 的 React 组件。
             Anime UI · Anime UI Team / a10x-dev · MIT。
           </p>
+        </div>
+        """
+        ),
+        unsafe_allow_html=True,
+    )
+
+
+def render_intro() -> None:
+    """登录成功后的纸飞机开场，只应由 app.py 在首次进入时调用一次。"""
+    st.markdown(
+        dedent(
+            """
+        <div class="intro-veil" aria-hidden="true">
+          <span class="intro-cloud c1"></span>
+          <span class="intro-cloud c2"></span>
+          <span class="intro-cloud c3"></span>
+          <span class="intro-cloud c4"></span>
+          <span class="intro-cloud c5"></span>
+          <svg class="intro-plane" viewBox="0 0 140 120" role="presentation">
+            <path d="M12 74 L128 10 L86 112 L62 76 Z" fill="#fffaf0" stroke="#3b352e" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M62 76 L128 10 L50 58 Z" fill="#f8ecd1" stroke="#3b352e" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M62 76 L86 112 L50 58 Z" fill="#ecdcb8" stroke="#3b352e" stroke-width="3" stroke-linejoin="round"/>
+          </svg>
+          <p class="intro-note">信，正在飞过来…</p>
         </div>
         """
         ),

@@ -8,7 +8,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from ui_check import shot
+from ui_check import shot, wait_intro
 
 BASE = Path(__file__).resolve().parents[1]
 OUT = BASE / "screenshots"
@@ -23,6 +23,7 @@ def login(page) -> None:
     page.fill('input[type="password"]', PASSWORD)
     page.press('input[type="password"]', "Enter")
     page.wait_for_selector('[data-testid="stChatInput"]', timeout=60_000)
+    wait_intro(page)
     page.wait_for_timeout(1000)
 
 

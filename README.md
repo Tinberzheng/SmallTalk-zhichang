@@ -1,4 +1,4 @@
-# 职场老姐姐 · RAG 内测版 v1.1.0
+# 职场老姐姐 · RAG 内测版 v1.2.0
 
 把 190 条视频/播客文案变成可对话的「职场与个人发展 AI 导师」。
 
@@ -45,7 +45,8 @@ tools\cloudflared.exe tunnel --url http://localhost:8501
 - **写信框**：内联在回信区下方，回答后仍可见；空输入不会提交，Enter 发送。
 - **行囊**：折叠面板里可调参考段数（1–5）、清空对话。设置只影响下一次提问。
 - **口令门**：设置 `APP_PASSWORD` 后先验证口令；口令只用于内测访问，不保存。
-- **无障碍**：Tab 顺序可达示例卡与输入框，焦点有 3px 棕色描边；`prefers-reduced-motion` 下关闭过渡和加载呼吸动画。
+- **开场动画**：口令通过后，先用全屏云层遮住主视觉，纸飞机从左下飞向右上，云层同时向四周散开，约 3.6 秒后遮罩淡出、露出首页。动画只在本次会话第一次进入时播放（`st.session_state.played_intro`），之后的聊天、点卡片、调设置都不会重播；`prefers-reduced-motion` 下直接跳过。
+- **无障碍**：Tab 顺序可达示例卡与输入框，焦点有 3px 棕色描边；`prefers-reduced-motion` 下关闭过渡、加载呼吸动画和开场动画。
 
 页面不展示检索相似度或参考来源，检索结果只作为模型背景。页面里的「寄信」是比喻，不产生真实投递、预约或交易。
 
@@ -62,12 +63,15 @@ tools\cloudflared.exe tunnel --url http://localhost:8501
 | `tablet-empty.png` | 中间宽度（820px） |
 | `mobile-empty.png` | 手机首屏（390px） |
 | `mobile-hero.png` / `mobile-answer.png` | 手机首屏与回答 |
+| `intro-desktop.png` | 开场动画定格（桌面，云层散开 + 纸飞机） |
+| `intro-mobile.png` | 开场动画定格（手机） |
 
 重新生成：
 
 ```bash
-python tools/ui_check.py      # 三尺寸截图 + 横向溢出检查
-python tools/ui_interact.py   # Tab / Enter / 触屏 / 空输入 / 重复操作 / reduced-motion
+python tools/ui_check.py        # 三尺寸截图 + 横向溢出检查
+python tools/ui_interact.py     # Tab / Enter / 触屏 / 空输入 / 重复操作 / reduced-motion
+python tools/ui_intro_check.py  # 开场动画：只播一次、结束后隐藏、rerun 不重播
 python tools/public_check.py https://xxx.trycloudflare.com   # 公网链路验收
 ```
 
@@ -116,6 +120,5 @@ python 02_build_db.py --reset
 - 检索到的片段只作为背景知识喂给模型，不在网页上展示（相似度、来源列表均已移除）。
 - 每条回答由模型自然引出参考内容，不含期数编号（期数为整理编号，与实际更新顺序不一致）。
 - 成本：每次提问 ≈ 1 次 bge-m3 向量化（几乎免费）+ 1 次 DeepSeek 调用（约 ¥0.001–0.003）。
-- 已验证：Chromium 1440 / 820 / 390 三档无横向滚动，Tab 焦点、Enter 提交、手机触屏、空输入、清空对话、reduced-motion 均正常；公网经 Cloudflare Quick Tunnel 与 Serveo 均实测可完成「口令 → 示例提问 → 回答」。
-- 未验证：真实 iOS / Android 手机、微信内置浏览器、Safari / Firefox，以及真实网络下的 DeepSeek 超时与限流表现；免费隧道的长期稳定性未验证。
+- 已验证：Chromium 1440 / 820 / 390 三档无横向滚动，Tab 焦点、Enter 提交、手机触屏、空输入、清空对话、reduced-motion 均正常；开场动画只播一次、结束隐藏、rerun 不重播、手机全屏覆盖；公网经 Cloudflare Quick Tunnel 与 Serveo 均实测可完成「口令 → 示例提问 → 回答」。
 - 未验证：真实 iOS / Android 手机、微信内置浏览器、Safari / Firefox，以及真实网络下的 DeepSeek 超时与限流表现；免费隧道的长期稳定性未验证。
