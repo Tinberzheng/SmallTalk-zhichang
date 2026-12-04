@@ -9,7 +9,6 @@
 
 from __future__ import annotations
 
-import os
 import sys
 from pathlib import Path
 
@@ -18,9 +17,11 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import rag_core
+import settings
 import ui_theme
 
-APP_PASSWORD = os.getenv("APP_PASSWORD", "").strip()
+# 口令同样支持云端 Secrets（APP_PASSWORD）与本地 .env
+APP_PASSWORD = settings.get("APP_PASSWORD")
 AVATAR_SISTER = str(Path(__file__).resolve().parent / "assets" / "avatar-sister.png")
 AVATAR_YOU = str(Path(__file__).resolve().parent / "assets" / "avatar-you.png")
 

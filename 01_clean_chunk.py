@@ -3,8 +3,10 @@
 """
 第一阶段：数据清洗 + 切片
 
-输入：E:\\婷宝的工作台\\wechat-batch\\results.json（190 条视频转写稿）
-输出：E:\\婷宝的工作台\\career-rag\\clean_chunks.jsonl
+输入：wechat-batch/results.json（190 条视频转写稿，与 career-rag 同级目录）
+输出：career-rag/clean_chunks.jsonl
+
+两个路径都可以用 --src / --out 覆盖，不依赖任何本机绝对路径。
 
 用法：
     python 01_clean_chunk.py            # 正常生成
@@ -24,9 +26,10 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 sys.stdout.reconfigure(encoding="utf-8")
 
 # ---------------------------------------------------------------- 路径
-BASE = Path(r"E:\婷宝的工作台")
-SRC = BASE / "wechat-batch" / "results.json"
-OUT_DIR = BASE / "career-rag"
+# 以本文件所在目录为基准，保证换机器 / 上云后路径依然成立
+BASE = Path(__file__).resolve().parent
+SRC = BASE.parent / "wechat-batch" / "results.json"
+OUT_DIR = BASE
 OUT_FILE = OUT_DIR / "clean_chunks.jsonl"
 
 CHUNK_SIZE = 1000

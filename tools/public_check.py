@@ -12,7 +12,8 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-CHROME = Path(r"D:\playwright-browsers\chromium-1255\chrome-win64\chrome.exe")
+from browser import launch
+
 PASSWORD = "laojiejie2026"
 
 
@@ -23,7 +24,7 @@ def main() -> None:
     url = sys.argv[1]
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True, executable_path=str(CHROME))
+        browser = launch(p)
         page = browser.new_context(viewport={"width": 1440, "height": 1000}).new_page()
         page.goto(url, wait_until="domcontentloaded", timeout=180_000)
 

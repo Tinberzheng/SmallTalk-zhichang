@@ -1,0 +1,4 @@
+# 仅本地开发 / 验收脚本需要，Streamlit Cloud 不用装。
+# 安装：pip install -r requirements-dev.txt
+playwright==1.65.3
+Pillow==13.0.0

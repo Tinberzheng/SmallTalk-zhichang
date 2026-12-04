@@ -10,7 +10,6 @@ RAG 核心逻辑（不依赖 Streamlit，方便单独测试）
 from __future__ import annotations
 
 import json
-import os
 import sys
 import urllib.error
 import urllib.request
@@ -18,18 +17,19 @@ from pathlib import Path
 from typing import Iterator
 
 import chromadb
-from dotenv import load_dotenv
+
+import settings
 
 BASE = Path(__file__).resolve().parent
-load_dotenv(BASE / ".env")
 
-SF_KEY = os.getenv("SILICONFLOW_API_KEY", "")
-SF_BASE = os.getenv("SILICONFLOW_BASE_URL", "https://api.siliconflow.cn/v1").rstrip("/")
-EMBED_MODEL = os.getenv("SILICONFLOW_EMBED_MODEL", "BAAI/bge-m3")
+# 读配置：云端走 st.secrets，本地走 .env / 环境变量（见 settings.py）
+SF_KEY = settings.get("SILICONFLOW_API_KEY")
+SF_BASE = settings.get("SILICONFLOW_BASE_URL", "https://api.siliconflow.cn/v1").rstrip("/")
+EMBED_MODEL = settings.get("SILICONFLOW_EMBED_MODEL", "BAAI/bge-m3")
 
-DS_KEY = os.getenv("DEEPSEEK_API_KEY", "")
-DS_BASE = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com/v1").rstrip("/")
-DS_MODEL = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
+DS_KEY = settings.get("DEEPSEEK_API_KEY")
+DS_BASE = settings.get("DEEPSEEK_BASE_URL", "https://api.deepseek.com/v1").rstrip("/")
+DS_MODEL = settings.get("DEEPSEEK_MODEL", "deepseek-chat")
 
 DB_DIR = BASE / "career_rag_db"
 COLLECTION = "career_advice"
@@ -55,6 +55,10 @@ def get_collection():
 
 
 def embed(texts: list[str]) -> list[list[float]]:
+    if not SF_KEY:
+        raise RuntimeError(
+            "未配置 SILICONFLOW_API_KEY：云端请在 Secrets 里填写，本地请检查 .env"
+        )
     payload = json.dumps(
         {"model": EMBED_MODEL, "input": texts, "encoding_format": "float"}, ensure_ascii=False
     ).encode("utf-8")
@@ -109,6 +113,10 @@ def build_messages(question: str, hits: list[dict], history: list[dict]) -> list
 
 # ---------------------------------------------------------------- 生成
 def stream_answer(messages: list[dict]) -> Iterator[str]:
+    if not DS_KEY:
+        raise RuntimeError(
+            "未配置 DEEPSEEK_API_KEY：云端请在 Secrets 里填写，本地请检查 .env"
+        )
     payload = json.dumps(
         {"model": DS_MODEL, "messages": messages, "stream": True, "temperature": 0.7},
         ensure_ascii=False,

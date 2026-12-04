@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 import time
 import urllib.error
@@ -24,16 +23,17 @@ import urllib.request
 from pathlib import Path
 
 import chromadb
-from dotenv import load_dotenv
+
+import settings
 
 sys.stdout.reconfigure(encoding="utf-8")
 
 BASE = Path(__file__).resolve().parent
-load_dotenv(BASE / ".env")
 
-API_KEY = os.getenv("SILICONFLOW_API_KEY", "")
-BASE_URL = os.getenv("SILICONFLOW_BASE_URL", "https://api.siliconflow.cn/v1").rstrip("/")
-MODEL = os.getenv("SILICONFLOW_EMBED_MODEL", "BAAI/bge-m3")
+# 读配置：云端走 st.secrets，本地走 .env / 环境变量（见 settings.py）
+API_KEY = settings.get("SILICONFLOW_API_KEY")
+BASE_URL = settings.get("SILICONFLOW_BASE_URL", "https://api.siliconflow.cn/v1").rstrip("/")
+MODEL = settings.get("SILICONFLOW_EMBED_MODEL", "BAAI/bge-m3")
 
 CHUNKS_FILE = BASE / "clean_chunks.jsonl"
 DB_DIR = BASE / "career_rag_db"
@@ -89,7 +89,7 @@ def main() -> int:
     args = ap.parse_args()
 
     if not API_KEY:
-        sys.exit("缺少 SILICONFLOW_API_KEY，请检查 .env")
+        sys.exit("缺少 SILICONFLOW_API_KEY：云端请配置 Secrets，本地请检查 .env")
 
     rows = load_chunks()
     print(f"📥 读取切片 {len(rows)} 条")

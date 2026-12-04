@@ -1,4 +1,7 @@
 .env
-career_rag_db/
+.streamlit/secrets.toml
 __pycache__/
 *.pyc
+
+# 本地隧道工具，体积大且云端用不到，不纳入仓库
+tools/cloudflared.exe

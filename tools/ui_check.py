@@ -8,11 +8,12 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+from browser import launch
+
 BASE = Path(__file__).resolve().parents[1]
 OUT = BASE / "screenshots"
 OUT.mkdir(exist_ok=True)
 
-CHROME = Path(r"D:\playwright-browsers\chromium-1255\chrome-win64\chrome.exe")
 URL = "http://localhost:8501"
 PASSWORD = "laojiejie2026"
 
@@ -129,7 +130,7 @@ def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     results = {}
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True, executable_path=str(CHROME))
+        browser = launch(p)
 
         # 口令门
         ctx = browser.new_context(viewport={"width": 1440, "height": 1000}, device_scale_factor=1)

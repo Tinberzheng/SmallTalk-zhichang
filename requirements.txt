@@ -1,4 +1,6 @@
-langchain-text-splitters==1.2.0
-chromadb==1.5.9
+# 云端运行时依赖（Streamlit Community Cloud 会自动安装本文件）
+# 版本与本机验证过的一致，避免云端解析到不兼容的新版本。
 streamlit==1.66.1
+chromadb==1.5.9
 python-dotenv==1.2.4
+langchain-text-splitters==1.2.0

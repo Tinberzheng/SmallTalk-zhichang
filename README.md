@@ -1,4 +1,4 @@
-# 职场老姐姐 · RAG 内测版 v1.2.0
+# 职场老姐姐 · RAG 内测版 v1.3.0
 
 把 190 条视频/播客文案变成可对话的「职场与个人发展 AI 导师」。
 
@@ -12,15 +12,18 @@ career-rag/
 ├── 02_build_db.py         # 阶段二：向量化 → career_rag_db/
 ├── rag_core.py            # 检索 + Prompt + DeepSeek 生成
 ├── app.py                 # 阶段三：Streamlit 网页
+├── settings.py            # 配置读取：st.secrets → .env → 环境变量
 ├── ui_theme.py            # 界面样式、原创 hero SVG、页头/页脚片段
 ├── assets/                # 本地生成的头像（姐 / 你）
 ├── tools/                 # 截图、交互验收脚本
 ├── screenshots/           # 桌面 / 平板 / 手机验收截图
+├── .streamlit/            # secrets.toml.example（真正的 secrets.toml 不进 git）
 ├── start.bat              # 一键启动（网页 + 公网隧道）
-├── requirements.txt
-├── .env                   # 密钥与口令（不进 git）
+├── requirements.txt       # 云端运行时依赖
+├── requirements-dev.txt   # 本地验收工具依赖（Playwright / Pillow）
+├── .env                   # 本地密钥与口令（不进 git）
 ├── clean_chunks.jsonl     # 191 个切片
-└── career_rag_db/         # ChromaDB 持久化目录
+└── career_rag_db/         # ChromaDB 持久化目录（需随仓库一起提交）
 ```
 
 ## 启动
@@ -84,15 +87,52 @@ python 02_build_db.py --reset
 # 2. 重启网页
 ```
 
-## 环境变量（.env）
+## 环境变量与 Secrets
+
+配置读取顺序：**Streamlit `st.secrets` → 本地 `.env` → 系统环境变量 → 默认值**，统一由 `settings.py` 处理。
 
 | 变量 | 说明 |
 |---|---|
 | `SILICONFLOW_API_KEY` | 硅基流动，用于 bge-m3 向量化 |
+| `SILICONFLOW_BASE_URL` | 默认 `https://api.siliconflow.cn/v1` |
 | `SILICONFLOW_EMBED_MODEL` | 默认 `BAAI/bge-m3` |
 | `DEEPSEEK_API_KEY` | DeepSeek，用于生成回答 |
+| `DEEPSEEK_BASE_URL` | 默认 `https://api.deepseek.com/v1` |
 | `DEEPSEEK_MODEL` | 默认 `deepseek-chat` |
 | `APP_PASSWORD` | 访问口令；留空则无需口令（公网暴露时务必设置） |
+
+本地开发任选一种：
+
+- 继续用根目录 `.env`（推荐，原有方式不变）；
+- 或复制 `.streamlit/secrets.toml.example` 为 `.streamlit/secrets.toml` 并填真实值。
+
+模板里的 `填入你的密钥` 等占位值会被自动忽略，不会覆盖 `.env`。
+
+## 部署到 Streamlit Community Cloud
+
+1. 把仓库推到 GitHub。**确认 `career_rag_db/chroma.sqlite3` 一起提交**（约 4.5 MB），否则云端启动时找不到 collection。
+2. 打开 <https://share.streamlit.io> → New app → 选仓库 → Main file path 填 `app.py`。
+3. 在 Advanced settings 里选 Python 3.12（或 3.13），不用改启动命令。
+4. 部署后进入 App → Settings → Secrets，粘贴下面内容并替换成真实密钥：
+
+```toml
+DEEPSEEK_API_KEY = "sk-..."
+DEEPSEEK_BASE_URL = "https://api.deepseek.com/v1"
+DEEPSEEK_MODEL = "deepseek-chat"
+
+SILICONFLOW_API_KEY = "sk-..."
+SILICONFLOW_BASE_URL = "https://api.siliconflow.cn/v1"
+SILICONFLOW_EMBED_MODEL = "BAAI/bge-m3"
+
+APP_PASSWORD = "换成你的口令"
+```
+
+注意事项：
+
+- `.streamlit/secrets.toml` 已在 `.gitignore` 里，**不要提交真实密钥**；云端只认网页后台的 Secrets。
+- `requirements.txt` 只放运行时依赖；`playwright`、`Pillow` 等本地工具依赖在 `requirements-dev.txt`，云端不会安装。
+- `tools/cloudflared.exe`（约 53 MB）是本地隧道工具，云端用不到，可自行删除后再推，减小仓库体积。
+- 云端文件系统是临时的：对话只存在当前会话，`career_rag_db` 以仓库里的快照为准；更新数据后需重新 `02_build_db.py --reset` 并提交新的 `chroma.sqlite3`。
 
 ## 参数调整
 
